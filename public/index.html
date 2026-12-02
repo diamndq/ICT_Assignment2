@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookShop</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin: 20px; }
+    table { width: 70%; margin: auto; border-collapse: collapse; }
+    th, td { border: 1px solid #ccc; padding: 8px; }
+    form { margin: 10px; }
+    .error { color: red; display: none; }
+    .error.visible { display: block; }
+  </style>
+</head>
+<body>
+
+<h1>BookShop</h1>
+<p class="error" id="error-msg" aria-live="polite"></p>
+
+<h2>Customers</h2>
+<table>
+  <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Address</th><th>Actions</th></tr></thead>
+  <tbody id="customer-list"></tbody>
+</table>
+<form id="customer-form">
+  <input type="number" id="customer-id" placeholder="ID (for update)">
+  <input type="text" id="customer-name" placeholder="Name" required>
+  <input type="email" id="customer-email" placeholder="Email" required>
+  <input type="text" id="customer-address" placeholder="Address" required>
+  <button type="submit">Save Customer</button>
+</form>
+
+<h2>Employees</h2>
+<table>
+  <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th></tr></thead>
+  <tbody id="employee-list"></tbody>
+</table>
+<form id="employee-form">
+  <input type="number" id="employee-id" placeholder="ID (for update)">
+  <input type="text" id="employee-name" placeholder="Name" required>
+  <input type="email" id="employee-email" placeholder="Email" required>
+  <input type="text" id="employee-role" placeholder="Role" required>
+  <button type="submit">Save Employee</button>
+</form>
+
+<h2>Products</h2>
+<table>
+  <thead><tr><th>ID</th><th>Name</th><th>Author</th><th>Genre</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead>
+  <tbody id="product-list"></tbody>
+</table>
+<form id="product-form">
+  <input type="text" id="product-name" placeholder="Name" required>
+  <input type="text" id="product-author" placeholder="Author" required>
+  <input type="text" id="product-genre" placeholder="Genre" required>
+  <input type="number" id="product-price" placeholder="Price" min="0.01" step="any" required>
+  <input type="number" id="product-stock" placeholder="Stock" min="0" required>
+  <button type="submit">Add Product</button>
+</form>
+
+<h2>Orders</h2>
+<table>
+  <thead><tr><th>ID</th><th>Customer</th><th>Date</th><th>Total</th><th>Actions</th></tr></thead>
+  <tbody id="order-list"></tbody>
+</table>
+<form id="order-form">
+  <select id="order-customer"></select>
+  <select id="order-product"></select>
+  <input type="number" id="order-quantity" min="1" value="1" required>
+  <button type="submit">Place Order</button>
+</form>
+<pre id="order-details"></pre>
+
+<script>
+  const API_URL = "http://localhost:3000/api";
+  const errorMsg = document.getElementById("error-msg");
+
+  const showError = (msg) => {
+    errorMsg.textContent = msg;
+    errorMsg.classList.add("visible");
+    setTimeout(() => errorMsg.classList.remove("visible"), 5000);
+  };
+
+  const request = async (method, url, body) => {
+    const options = { method, headers: { "Content-Type": "application/json" } };
+    if (body) options.body = JSON.stringify(body);
+    const res = await fetch(`${API_URL}${url}`, options);
+    if (res.status === 204) return null;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    return data;
+  };
+
+  const loadCustomers = async () => {
+    try {
+      const customers = await request("GET", "/customers");
+      document.getElementById("customer-list").innerHTML = customers.map(c => `
+        <tr>
+          <td>${c.id}</td>
+          <td>${c.name}</td>
+          <td>${c.email}</td>
+          <td>${c.address}</td>
+          <td><button class="delete-btn" data-id="${c.id}">Delete</button></td>
+        </tr>
+      `).join("");
+      document.getElementById("order-customer").innerHTML = customers.map(c =>
+        `<option value="${c.id}">${c.name}</option>`
+      ).join("");
+    } catch (err) {
+      showError(err.message);
+    }
+  };
+
+  const loadEmployees = async () => {
+    try {
+      const employees = await request("GET", "/employees");
+      document.getElementById("employee-list").innerHTML = employees.map(e => `
+        <tr>
+          <td>${e.id}</td>
+          <td>${e.name}</td>
+          <td>${e.email}</td>
+          <td>${e.role}</td>
+          <td><button class="delete-btn" data-id="${e.id}">Delete</button></td>
+        </tr>
+      `).join("");
+    } catch (err) {
+      showError(err.message);
+    }
+  };
+
+  const loadProducts = async () => {
+    try {
+      const products = await request("GET", "/products");
+      document.getElementById("product-list").innerHTML = products.map(p => `
+        <tr>
+          <td>${p.id}</td>
+          <td>${p.name}</td>
+          <td>${p.author}</td>
+          <td>${p.genre}</td>
+          <td>${p.price}</td>
+          <td>${p.stock_quantity}</td>
+          <td>
+            <button class="stock-btn" data-id="${p.id}">Update Stock</button>
+            <button class="delete-btn" data-id="${p.id}">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+      document.getElementById("order-product").innerHTML = products.map(p =>
+        `<option value="${p.id}">${p.name} (${p.stock_quantity} in stock)</option>`
+      ).join("");
+    } catch (err) {
+      showError(err.message);
+    }
+  };
+
+  const loadOrders = async () => {
+    try {
+      const orders = await request("GET", "/orders");
+      document.getElementById("order-list").innerHTML = orders.map(o => `
+        <tr>
+          <td>${o.id}</td>
+          <td>${o.customer_name}</td>
+          <td>${new Date(o.order_date).toLocaleString()}</td>
+          <td>${o.total_amount}</td>
+          <td><button class="details-btn" data-id="${o.id}">Details</button></td>
+        </tr>
+      `).join("");
+    } catch (err) {
+      showError(err.message);
+    }
+  };
+
+  document.getElementById("customer-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = document.getElementById("customer-id").value;
+    const customer = {
+      name: document.getElementById("customer-name").value.trim(),
+      email: document.getElementById("customer-email").value.trim(),
+      address: document.getElementById("customer-address").value.trim(),
+    };
+    try {
+      if (id) await request("PUT", `/customers/${id}`, customer);
+      else await request("POST", "/customers", customer);
+      e.target.reset();
+      loadCustomers();
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
+  document.getElementById("employee-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const id = document.getElementById("employee-id").value;
+    const employee = {
+      name: document.getElementById("employee-name").value.trim(),
+      email: document.getElementById("employee-email").value.trim(),
+      role: document.getElementById("employee-role").value.trim(),
+    };
+    try {
+      if (id) await request("PUT", `/employees/${id}`, employee);
+      else await request("POST", "/employees", employee);
+      e.target.reset();
+      loadEmployees();
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
+  document.getElementById("product-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const product = {
+      name: document.getElementById("product-name").value.trim(),
+      author: document.getElementById("product-author").value.trim(),
+      genre: document.getElementById("product-genre").value.trim(),
+      price: Number(document.getElementById("product-price").value),
+      stock_quantity: Number(document.getElementById("product-stock").value),
+    };
+    try {
+      await request("POST", "/products", product);
+      e.target.reset();
+      loadProducts();
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
+  document.getElementById("order-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const order = {
+      customer_id: Number(document.getElementById("order-customer").value),
+      items: [{
+        product_id: Number(document.getElementById("order-product").value),
+        quantity: Number(document.getElementById("order-quantity").value),
+      }],
+    };
+    try {
+      await request("POST", "/orders", order);
+      loadOrders();
+      loadProducts();
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
+  document.getElementById("customer-list").addEventListener("click", async (e) => {
+    const btn = e.target.closest(".delete-btn");
+    if (!btn) return;
+    try {
+      await request("DELETE", `/customers/${encodeURIComponent(btn.dataset.id)}`);
+      loadCustomers();
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
+  document.getElementById("employee-list").addEventListener("click", async (e) => {
+    const btn = e.target.closest(".delete-btn");
+    if (!btn) return;
+    try {
+      await request("DELETE", `/employees/${encodeURIComponent(btn.dataset.id)}`);
+      loadEmployees();
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
+  document.getElementById("product-list").addEventListener("click", async (e) => {
+    const deleteBtn = e.target.closest(".delete-btn");
+    const stockBtn = e.target.closest(".stock-btn");
+    try {
+      if (deleteBtn) {
+        await request("DELETE", `/products/${encodeURIComponent(deleteBtn.dataset.id)}`);
+        loadProducts();
+      }
+      if (stockBtn) {
+        const value = prompt("New stock quantity:");
+        if (value === null) return;
+        await request("PATCH", `/products/${encodeURIComponent(stockBtn.dataset.id)}`, {
+          stock_quantity: Number(value),
+        });
+        loadProducts();
+      }
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
+  document.getElementById("order-list").addEventListener("click", async (e) => {
+    const btn = e.target.closest(".details-btn");
+    if (!btn) return;
+    try {
+      const order = await request("GET", `/orders/${encodeURIComponent(btn.dataset.id)}`);
+      document.getElementById("order-details").textContent = JSON.stringify(order, null, 2);
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
+  loadCustomers();
+  loadEmployees();
+  loadProducts();
+  loadOrders();
+</script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+###
+GET http://localhost:3000/api/customers
+
+###
+GET http://localhost:3000/api/customers/1
+
+###
+POST http://localhost:3000/api/customers
+Content-Type: application/json
+
+{ "name": "Diana", "email": "diana@gmail.com", "address": "Petropavl, Abay St 1" }
+
+###
+PUT http://localhost:3000/api/customers/3
+Content-Type: application/json
+
+{ "name": "Diana K", "email": "diana@gmail.com", "address": "Petropavl, Abay St 1" }
+
+###
+DELETE http://localhost:3000/api/customers/3
+
+###
+GET http://localhost:3000/api/employees
+
+###
+GET http://localhost:3000/api/employees/1
+
+###
+POST http://localhost:3000/api/employees
+Content-Type: application/json
+
+{ "name": "Arman Tulegenov", "email": "arman@bookshop.kz", "role": "Seller" }
+
+###
+PUT http://localhost:3000/api/employees/3
+Content-Type: application/json
+
+{ "name": "Arman Tulegenov", "email": "arman@bookshop.kz", "role": "Manager" }
+
+###
+DELETE http://localhost:3000/api/employees/3
+
+###
+GET http://localhost:3000/api/products
+
+###
+POST http://localhost:3000/api/products
+Content-Type: application/json
+
+{ "name": "The Alchemist", "author": "Paulo Coelho", "genre": "Fiction", "price": 3000, "stock_quantity": 10 }
+
+###
+PATCH http://localhost:3000/api/products/2
+Content-Type: application/json
+
+{ "stock_quantity": 8 }
+
+###
+DELETE http://localhost:3000/api/products/6
+
+###
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{ "customer_id": 1, "items": [ { "product_id": 1, "quantity": 2 }, { "product_id": 4, "quantity": 1 } ] }
+
+###
+GET http://localhost:3000/api/orders
+
+###
+GET http://localhost:3000/api/orders/1
+
+###
+POST http://localhost:3000/api/customers
+Content-Type: application/json
+
+{ "name": "Test", "email": "wrong-email", "address": "Astana" }
+
+###
+POST http://localhost:3000/api/customers
+Content-Type: application/json
+
+{ "name": "Copy", "email": "aisha@gmail.com", "address": "Astana" }
+
+###
+GET http://localhost:3000/api/customers/99
+
+###
+POST http://localhost:3000/api/orders
+Content-Type: application/json
+
+{ "customer_id": 1, "items": [ { "product_id": 5, "quantity": 99 } ] }
